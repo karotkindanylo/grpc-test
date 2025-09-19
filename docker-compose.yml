@@ -1,0 +1,33 @@
+services:
+  producer:
+    build:
+      context: .
+      dockerfile: apps/producer/Dockerfile
+    container_name: grpc-producer
+    ports:
+      - '50051:50051'
+    networks:
+      - grpc-network
+    healthcheck:
+      test: ['CMD-SHELL', 'nc -z localhost 50051 || exit 1']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  consumer:
+    build:
+      context: .
+      dockerfile: apps/consumer/Dockerfile
+    container_name: grpc-consumer
+    depends_on:
+      producer:
+        condition: service_healthy
+    networks:
+      - grpc-network
+    environment:
+      - GRPC_SERVER_URL=producer:50051
+
+networks:
+  grpc-network:
+    driver: bridge
